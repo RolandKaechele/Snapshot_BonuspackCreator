@@ -148,7 +148,7 @@ Images are identified by content (byte sniffing), not by file extension.
 
 | `position`
 | `str`
-| Position value (e.g. `"upskirt"`, `"bench"`)
+| Position value (e.g. `"upskirt"`, `"bench"`). On import, Lewd Shores' per-photo `.photoPosition=` ini key is normalized into this canonical field (see `_position_key` below)
 
 | `type`
 | `str`
@@ -156,7 +156,15 @@ Images are identified by content (byte sniffing), not by file extension.
 
 | `color`
 | `str`
-| Color / special value (e.g. `"white"`, `"pink"`)
+| Color / special value (e.g. `"white"`, `"pink"`). On import, Lewd Shores' per-photo `.special=` ini key is normalized into this canonical field (see `_color_key` below)
+
+| `_position_key`
+| `str`
+| Original per-photo ini key the `position` value was read from, when it differs from `"position"` (currently only `"photoPosition"` for Lewd Shores). Export writes the value back under this key; new photos default to `"photoPosition"` for `game="lewdshores"` and `"position"` otherwise
+
+| `_color_key`
+| `str`
+| Original per-photo ini key the `color` value was read from, when it differs from `"color"` (currently only `"special"` for Lewd Shores). Export writes the value back under this key; new photos default to `"special"` for `game="lewdshores"` and `"color"` otherwise
 
 | `overwrite_type`
 | `str`

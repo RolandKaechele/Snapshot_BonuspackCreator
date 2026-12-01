@@ -348,6 +348,41 @@ def test_read_pack_ini_lewdshores_game(tmp_path):
     assert data["game"] == "lewdshores"
 
 
+def test_read_pack_ini_lewdshores_per_photo_position_and_color(tmp_path):
+    """Regression: LS per-photo .photoPosition=/.special= keys must normalize
+    into the canonical photo["position"]/photo["color"] fields the UI reads,
+    instead of leaving them unset (which made every LS photo fall back to
+    the "upskirt" default in the Position combo)."""
+    ini = _make_ini(tmp_path, [
+        "[Pack]", "gameID=lewdshores", "id=lewdpack", "idrange=104100-104199", 'title="Lewd Pack"',
+        "[Photos]", "names=lewdpack1",
+        "lewdpack1.photoPosition=beachBack",
+        "lewdpack1.special=side boob",
+    ])
+    data = _read_pack_ini(ini, str(tmp_path))
+    photo = data["photos"][0]
+    assert photo["position"] == "beachBack"
+    assert photo["color"] == "side boob"
+    assert photo["_position_key"] == "photoPosition"
+    assert photo["_color_key"] == "special"
+
+
+def test_write_pack_ini_lewdshores_per_photo_position_and_color_roundtrip(tmp_path):
+    """Writing back a photo with canonical position/color must emit the LS
+    .photoPosition=/.special= key names, not .position=/.color=."""
+    data = {
+        "game": "lewdshores", "pack_type": "photos",
+        "id": "lewdpack", "id_range": "104100-104199", "title": "Lewd Pack",
+        "photos": [{"name": "lewdpack1", "position": "beachBack", "color": "side boob", "type": "butt view"}],
+    }
+    _write_pack_ini(str(tmp_path), data)
+    content = (tmp_path / "pack.ini").read_text(encoding="utf-8")
+    assert "lewdpack1.photoPosition=beachBack" in content
+    assert "lewdpack1.special=side boob" in content
+    assert ".position=" not in content
+    assert ".color=" not in content
+
+
 def test_read_pack_ini_naughtynightmares_game(tmp_path):
     ini = _make_ini(tmp_path, [
         "[Mod]", "plugID=naughtynightmares", "id=murderclub", "idrange=200100-200299",

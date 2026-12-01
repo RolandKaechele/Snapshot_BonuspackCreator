@@ -24,7 +24,7 @@ Use `tmp_path` for any test that reads or writes files.
 | `PackManager` — new pack, get/set, photo list, JSON save/load, encoding, dirty tracking (`is_dirty`, `mark_dirty`, auto-dirty on `_DirtyDict` mutations)
 
 | `test_import_export.py`
-| `_write_pack_ini`, `_read_pack_ini`, `_export_photo_files` — no Qt required; includes `[Events] sounds=` round-trip for pack-level custom sounds (`.wav`/`.mp3`/`.ogg`) and Data-folder source resolution
+| `_write_pack_ini`, `_read_pack_ini`, `_export_photo_files` — no Qt required; includes `[Events] sounds=` round-trip for pack-level custom sounds (`.wav`/`.mp3`/`.ogg`) and Data-folder source resolution; Lewd Shores per-photo `.photoPosition=`/`.special=` ↔ canonical `position`/`color` alias normalization (`_position_key`/`_color_key`)
 
 | `test_archive_import.py`
 | `extract_archive_to_temp` — zip-slip rejection, single-subfolder descent, missing-7zip error for `.rar`

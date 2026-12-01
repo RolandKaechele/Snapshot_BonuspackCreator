@@ -620,6 +620,15 @@ def _read_pack_ini(ini_path: str, folder: str) -> dict:
             if "type" not in entry and cfg.has_option("Photos", f"{name}.newType"):
                 entry["type"] = cfg.get("Photos", f"{name}.newType")
                 entry["_type_key"] = "newType"
+            # LS per-photo position/color aliases — normalize into the canonical
+            # "position"/"color" fields the UI and issue-report logic read, while
+            # recording the original key name for roundtrip fidelity on write.
+            if "position" not in entry and "photoPosition" in entry:
+                entry["position"] = entry.pop("photoPosition")
+                entry["_position_key"] = "photoPosition"
+            if "color" not in entry and "special" in entry:
+                entry["color"] = entry.pop("special")
+                entry["_color_key"] = "special"
             # Per-photo SpecialType alias override
             if cfg.has_option("Photos", f"{name}.SpecialType"):
                 entry["specialType"] = cfg.get("Photos", f"{name}.SpecialType")
@@ -880,17 +889,22 @@ def _write_pack_ini(pack_folder: str, data: dict) -> None:
             from modules.issue_report import effective_photo_traits
             names_val = ",".join(p.get("name", "") for p in chunk)
             lines += ["[Photos]", f"names={names_val}", ""]
+            default_position_key = "photoPosition" if game == "lewdshores" else "position"
+            default_color_key = "special" if game == "lewdshores" else "color"
             for photo in chunk:
                 n = photo.get("name", "")
                 type_key = photo.get("_type_key", "type")
+                position_key = photo.get("_position_key", default_position_key)
+                color_key = photo.get("_color_key", default_color_key)
                 # Use corrected Position/Type/Color when the photo is flagged wrong.
                 traits = effective_photo_traits(photo)
                 merged = dict(photo)
                 merged.update({k: v for k, v in traits.items() if v})
                 for key in ("position", "type", "color",
-                            "hypnoType", "hypnosisType", "sequenceType", "photoPosition", "special", "specialType"):
+                            "hypnoType", "hypnosisType", "sequenceType", "specialType"):
                     if key in merged and merged[key]:
-                        out_key = type_key if key == "type" else key
+                        out_key = {"type": type_key, "position": position_key,
+                                   "color": color_key}.get(key, key)
                         lines.append(f"{n}.{out_key}={merged[key]}")
             lines.append("")
 
