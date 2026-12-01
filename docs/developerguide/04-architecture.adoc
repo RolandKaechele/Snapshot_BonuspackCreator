@@ -70,6 +70,37 @@ A plugin opts into a hardware check by declaring a module-level `MIN_VRAM_GB` co
 `PluginSystem.hardware_status(name)` compares it against the primary CUDA GPU's VRAM (`torch.cuda.get_device_properties(0).total_memory`) and returns `""` when satisfied, or a short reason otherwise.
 `load_plugins()` skips calling `register()` for any plugin that fails this check, same as a user-disabled one; `PluginManagerDialog` shows its row as *Unsupported Hardware* with the checkbox greyed out, forced unchecked, and a tooltip with the reason, so it can't be re-enabled on that machine.
 
+[[comfyui-bridge]]
+=== ComfyUI Workflow-Bridge Plugin
+
+`plugins/comfyui_bridge` lets other plugins run their reference ComfyUI
+workflow JSON (already shipped under `<plugin>/comfyui/` for documentation)
+via a subprocess instead of reimplementing the pipeline a second time with
+`diffusers` — see `docs/ComfyUIBridge_Analysis.md` for the full feasibility
+analysis this plugin implements.
+
+The ComfyUI engine (GPL-3.0) is never bundled with the app or this plugin.
+`engine_installer.py` shallow-clones it into `plugins/comfyui_bridge/ComfyUI/`
+the first time any plugin calls `comfyui_bridge.run_workflow()`, then
+installs its non-torch dependencies the same way plugin requirements are
+installed (<<plugin-deps-auto-install>>) — `--target _internal` with the
+bundled portable Python when frozen, straight into the active venv with
+`sys.executable` otherwise. `is_installed()` makes every later call a no-op
+check, so the checkout only ever happens once per machine.
+
+`server_manager.py`'s `ComfyUIServerManager` launches `ComfyUI/main.py` as a
+child process on a free local port (`--listen 127.0.0.1
+--disable-auto-launch`), polling its `/system_stats` endpoint until ready
+before returning control to the caller. The subprocess is reused across
+calls and stopped via `QApplication.aboutToQuit` (wired up in
+`comfyui_bridge.register()`). `client.py` is a small stdlib-only (`urllib`)
+HTTP client wrapping ComfyUI's own `/prompt`, `/history/<id>`, and `/view`
+REST endpoints — `run_workflow()` loads a workflow JSON, patches in
+`{node_id: {input_key: value}}` overrides, submits it, polls for
+completion, and downloads the first output file. It blocks the calling
+thread, so callers must invoke it from their own `QThread` worker, never the
+GUI thread.
+
 === Module Map
 
 [cols="1,3"]

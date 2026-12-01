@@ -150,3 +150,34 @@ The base backend's `worker_factory` is responsible for reading
 loading them via `pipe.load_lora_weights(path)` when present. See
 `plugins/moredetails_lora` (attached to `plugins/anylora_diffusion`) for a
 reference implementation.
+
+=== ComfyUI Workflow Bridge
+
+Instead of reimplementing a reference ComfyUI workflow a second time with
+`diffusers`, a plugin can run that workflow JSON directly via the bundled
+`comfyui_bridge` plugin:
+
+[source,python]
+----
+import os
+import comfyui_bridge
+
+def generate(prompt, start_frame_path, output_dir):
+    workflow_path = os.path.join(os.path.dirname(__file__), "comfyui", "my_workflow.json")
+    return comfyui_bridge.run_workflow(
+        workflow_json=workflow_path,
+        overrides={"7": {"text": prompt}, "5": {"image": start_frame_path}},
+        output_dir=output_dir,
+    )
+----
+
+`overrides` is `{node_id: {input_key: value}}`, patched into the loaded
+workflow JSON before submission. `run_workflow()` **blocks the calling
+thread** — call it only from your plugin's `QThread` worker, never the GUI
+thread. The first call on a given machine also pays a one-time cost: the
+bridge shallow-clones the ComfyUI engine into
+`plugins/comfyui_bridge/ComfyUI/` and installs its dependencies; every
+subsequent call reuses that checkout and an already-running subprocess. See
+`plugins/comfyui_bridge/README.md` and `docs/ComfyUIBridge_Analysis.md` for
+the full architecture.
+

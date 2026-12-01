@@ -80,3 +80,44 @@ def register(app):
     _widget = NotesWidget(app._pack_manager)
     app._tabs.addTab(_widget, "Notes")
 ----
+
+=== Plugin Running a ComfyUI Reference Workflow via the Bridge
+
+[source,python]
+----
+# plugins/my_comfy_backend/__init__.py
+
+import os
+from PyQt6.QtCore import QThread, pyqtSignal
+
+import comfyui_bridge
+
+_PLUGIN_DIR = os.path.dirname(os.path.abspath(__file__))
+_WORKFLOW_PATH = os.path.join(_PLUGIN_DIR, "comfyui", "my_workflow.json")
+
+
+class GenerateWorker(QThread):
+    finished = pyqtSignal(str)
+    error = pyqtSignal(str)
+
+    def __init__(self, prompt, output_dir):
+        super().__init__()
+        self._prompt = prompt
+        self._output_dir = output_dir
+
+    def run(self):
+        try:
+            out_path = comfyui_bridge.run_workflow(
+                workflow_json=_WORKFLOW_PATH,
+                overrides={"7": {"text": self._prompt}},
+                output_dir=self._output_dir,
+                progress_cb=lambda msg: None,  # wire up to a progress signal if desired
+            )
+            self.finished.emit(out_path)
+        except Exception as exc:
+            self.error.emit(str(exc))
+
+
+def register(app):
+    pass  # wire GenerateWorker up to a backend/menu action as needed
+----
