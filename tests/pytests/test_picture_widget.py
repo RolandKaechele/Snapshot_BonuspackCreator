@@ -114,6 +114,72 @@ def test_thumbnail_label_hidden_by_default(widget):
     assert not widget._lbl_multi.isVisible()
 
 
+# ── Final export filename preview ───────────────────────────────────────────
+
+def test_rebuild_list_shows_final_export_filename(widget, tmp_path):
+    src = tmp_path / "source.png"
+    from PIL import Image  # type: ignore
+    Image.new("RGB", (1024, 1024)).save(src, format="PNG")
+    widget._pm.set("game", "snapshot")
+    widget._pm.set("pack_type", "photos")
+    widget._pm.data["photos"] = [{"name": "mypack1", "source": str(src), "color": "white"}]
+    widget._rebuild_list()
+    assert "\u2192 mypack1.png" in widget._list.item(0).text()
+
+
+def test_rebuild_list_defaults_to_dat_extension_without_source(widget):
+    widget._pm.set("game", "snapshot")
+    widget._pm.set("pack_type", "photos")
+    widget._pm.data["photos"] = [{"name": "mypack1", "source": "", "color": "white"}]
+    widget._rebuild_list()
+    assert "\u2192 mypack1.dat" in widget._list.item(0).text()
+
+
+def test_rebuild_list_no_filename_preview_without_name(widget):
+    widget._pm.set("game", "snapshot")
+    widget._pm.set("pack_type", "photos")
+    widget._pm.data["photos"] = [{"name": "", "source": "", "color": "white"}]
+    widget._rebuild_list()
+    assert "\u2192" not in widget._list.item(0).text()
+
+
+# ── Wrong image size warning icon ───────────────────────────────────────────
+
+def test_rebuild_list_marks_wrong_size_photo_with_warning_icon(widget, tmp_path):
+    src = tmp_path / "wrong_size.png"
+    from PIL import Image  # type: ignore
+    Image.new("RGB", (800, 600)).save(src, format="PNG")
+    widget._pm.set("game", "snapshot")
+    widget._pm.set("pack_type", "photos")
+    widget._pm.data["photos"] = [{"name": "mypack1", "source": str(src), "color": "white"}]
+    widget._rebuild_list()
+    item = widget._list.item(0)
+    assert item.text().startswith("\u26a0")
+    assert "1024\u00d71024" in item.toolTip()
+
+
+def test_rebuild_list_no_warning_for_correct_size_photo(widget, tmp_path):
+    src = tmp_path / "right_size.png"
+    from PIL import Image  # type: ignore
+    Image.new("RGB", (1024, 1024)).save(src, format="PNG")
+    widget._pm.set("game", "snapshot")
+    widget._pm.set("pack_type", "photos")
+    widget._pm.data["photos"] = [{"name": "mypack1", "source": str(src), "color": "white"}]
+    widget._rebuild_list()
+    assert not widget._list.item(0).text().startswith("\u26a0")
+
+
+def test_rebuild_list_ignores_wrong_size_for_non_photos_pack_type(widget, tmp_path):
+    src = tmp_path / "wrong_size.png"
+    from PIL import Image  # type: ignore
+    Image.new("RGB", (800, 600)).save(src, format="PNG")
+    widget._pm.set("game", "snapshot")
+    widget._pm.set("pack_type", "love_lens")
+    widget._pm.data["photos"] = [{"name": "mypack1", "source": str(src), "color": "white"}]
+    widget._rebuild_list()
+    assert not widget._list.item(0).text().startswith("\u26a0")
+
+
 # ── Rare photo cap warning icon ──────────────────────────────────────────────
 
 def test_rebuild_list_marks_excess_rare_photos_with_warning_icon(widget):

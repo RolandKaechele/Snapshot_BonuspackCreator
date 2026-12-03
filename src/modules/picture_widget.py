@@ -877,8 +877,18 @@ class PictureWidget(QWidget):
                     continue
             mismatch = position_mismatch(photo.get("position", ""), pack_type)
             is_excess_rare = rare_exceeded and photo.get("color") == "rare"
+            pix = load_pixmap(photo.get("source")) if photo.get("source") else QPixmap()
+            wrong_size = (
+                not pix.isNull() and (pix.width(), pix.height()) != (1024, 1024)
+                and pack_type == "photos"
+            )
+            final_name = photo.get("name", "")
+            if final_name:
+                src = photo.get("source") or ""
+                ext = os.path.splitext(src)[1] or ".dat"
+                label = f"{label}  \u2192 {final_name}{ext}"
             item = QListWidgetItem()
-            if photo.get("issue_flag") or mismatch or is_excess_rare:
+            if photo.get("issue_flag") or mismatch or is_excess_rare or wrong_size:
                 item.setText(f"\u26a0 {label}")
                 tooltips = []
                 if photo.get("issue_flag"):
@@ -893,11 +903,14 @@ class PictureWidget(QWidget):
                     tooltips.append(
                         "More photos are marked 'rare' than this pack allows; excess ones "
                         "will be silently downgraded to 'none' by the game.")
+                if wrong_size:
+                    tooltips.append(
+                        f"Image is {pix.width()}\u00d7{pix.height()}, but regular photos "
+                        "must be exactly 1024\u00d71024.")
                 if tooltips:
                     item.setToolTip("\n".join(tooltips))
             else:
                 item.setText(label)
-            pix = load_pixmap(photo.get("source")) if photo.get("source") else QPixmap()
             if not pix.isNull():
                 item.setIcon(QIcon(pix.scaled(
                     icon_size,

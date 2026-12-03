@@ -2023,6 +2023,13 @@ class EventWidget(QWidget):
         for e in bgs:
             item = QListWidgetItem(e.get("name", ""))
             item.setData(Qt.ItemDataRole.UserRole, e.get("source", ""))
+            src = e.get("source", "")
+            if src:
+                from modules.image_utils import check_image_size
+                msg = check_image_size(src, max_size=(2024, 1152))
+                if msg:
+                    item.setText(f"\u26a0 {e.get('name', '')}")
+                    item.setToolTip(f"{os.path.basename(src)} {msg}.")
             self._bg_list.addItem(item)
 
         self._ov_list.clear()

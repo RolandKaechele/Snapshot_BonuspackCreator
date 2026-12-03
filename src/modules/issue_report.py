@@ -183,6 +183,63 @@ def detect_id_range_too_small(pack_data: dict) -> dict | None:
     return None
 
 
+def detect_image_size_issues(pack_data: dict) -> list[dict]:
+    """Return a list of ``{'label', 'message'}`` for assets whose on-disk pixel
+    dimensions violate the game's documented requirements (docs/Analysis.md
+    "Tips & Common Mistakes"): regular photos and Love Lens result photos must
+    be exactly 1024x1024; Love Lens overlays/textures may be at most 2048x2048;
+    City Events backgrounds may be at most 2024x1152."""
+    from modules.image_utils import check_image_size
+
+    issues: list[dict] = []
+
+    if pack_data.get("pack_type", "photos") == "photos":
+        for photo in pack_data.get("photos", []):
+            src = photo.get("source")
+            if not src:
+                continue
+            msg = check_image_size(src, exact=(1024, 1024))
+            if msg:
+                issues.append({
+                    "label": f"Wrong image size: {photo.get('name', '(unnamed)')}",
+                    "message": f"{os.path.basename(src)} {msg}.",
+                })
+
+    for key, paths in pack_data.get("love_lens_photos", {}).items():
+        for src in paths:
+            msg = check_image_size(src, exact=(1024, 1024))
+            if msg:
+                issues.append({
+                    "label": f"Wrong image size: Love Lens photo ({key})",
+                    "message": f"{os.path.basename(src)} {msg}.",
+                })
+
+    for group in ("overlays", "textures"):
+        for key, paths in pack_data.get(group, {}).items():
+            for src in paths:
+                msg = check_image_size(src, max_size=(2048, 2048))
+                if msg:
+                    issues.append({
+                        "label": f"Oversized image: Love Lens {group[:-1]} ({key})",
+                        "message": f"{os.path.basename(src)} {msg}.",
+                    })
+
+    for event in pack_data.get("events", []):
+        if event.get("type") != "background":
+            continue
+        src = event.get("source")
+        if not src:
+            continue
+        msg = check_image_size(src, max_size=(2024, 1152))
+        if msg:
+            issues.append({
+                "label": f"Oversized image: event background ({event.get('name', '(unnamed)')})",
+                "message": f"{os.path.basename(src)} {msg}.",
+            })
+
+    return issues
+
+
 def detect_rare_photo_cap_exceeded(pack_data: dict) -> dict | None:
     """Return ``{'rare_count', 'limit', 'photo_count', 'rare_photos'}`` when more
     photos are marked ``'rare'`` than the game allows (``ceil(photo_count / 10)``),
@@ -271,6 +328,7 @@ def generate_issue_report_markdown(pack_data: dict) -> str:
     id_conflicts, registry_available = detect_id_conflicts(pack_data)
     range_too_small = detect_id_range_too_small(pack_data)
     rare_cap_exceeded = detect_rare_photo_cap_exceeded(pack_data)
+    size_issues = detect_image_size_issues(pack_data)
 
     lines: list[str] = []
     lines.append(f"# Issue Report — {title}")
@@ -334,6 +392,12 @@ def generate_issue_report_markdown(pack_data: dict) -> str:
         lines.append("All photos currently marked 'rare':")
         lines.append("")
         lines.extend(f"- {name}" for name in rare_cap_exceeded["rare_photos"])
+        lines.append("")
+
+    if size_issues:
+        lines.append(f"## Wrong/Oversized Image Dimensions ({len(size_issues)})")
+        lines.append("")
+        lines.extend(f"- {issue['label']}: {issue['message']}" for issue in size_issues)
         lines.append("")
 
     if broken:

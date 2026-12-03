@@ -13,6 +13,8 @@ Supported formats: `.png`, `.jpg`, `.jpeg`, `.dat`, `.jpa`, `.pna`, `.bytes`, `.
 The selected image is previewed on the right side of the panel.
 Use *▲* / *▼* to reorder backgrounds and *Remove* to delete the selected entry.
 
+IMPORTANT: Background images may be at most 2024 × 1152 px. Oversized ones show a ⚠ marker in the list (with the actual dimensions in the tooltip) and are also listed on the Warnings tab and in the issue report.
+
 NOTE: When importing a pack whose `pack.ini` lists the same background/overlay name more than once (e.g. several scenes reusing one shared background), the list shows that name only once — duplicate names are skipped on import rather than adding a repeated entry.
 
 === Overlays

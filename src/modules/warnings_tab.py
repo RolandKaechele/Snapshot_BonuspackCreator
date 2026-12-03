@@ -175,7 +175,7 @@ def _collect_pack_warnings(data: dict) -> list[tuple[str, str]]:
     covered by the orphaned/broken lists in this tab."""
     from modules.issue_report import (
         detect_position_mismatches, detect_id_range_too_small,
-        detect_id_conflicts, detect_rare_photo_cap_exceeded,
+        detect_id_conflicts, detect_rare_photo_cap_exceeded, detect_image_size_issues,
     )
 
     warnings: list[tuple[str, str]] = []
@@ -218,6 +218,9 @@ def _collect_pack_warnings(data: dict) -> list[tuple[str, str]]:
             "downgraded to 'none' by the game.\n\nAffected: "
             + ", ".join(rare_cap_exceeded["rare_photos"]),
         ))
+
+    for issue in detect_image_size_issues(data):
+        warnings.append((issue["label"], issue["message"]))
 
     return warnings
 

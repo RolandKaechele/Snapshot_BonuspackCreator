@@ -223,8 +223,15 @@ class LoveLensWidget(QWidget):
         widget.setLayout(row)
         return widget
 
-    def _build_slot_tab(self, slots: list, data_key: str, ai_widget_type: str = "") -> QWidget:
-        """Master-detail: slot list left | file toolbar + list + preview right."""
+    def _build_slot_tab(self, slots: list, data_key: str, ai_widget_type: str = "",
+                         size_rule: tuple[str, int, int] | None = None) -> QWidget:
+        """Master-detail: slot list left | file toolbar + list + preview right.
+
+        *size_rule* is an optional ("exact"|"max", width, height) tuple checked
+        against each file's pixel dimensions; violations get a \u26a0 marker + tooltip
+        (docs/Analysis.md "Tips & Common Mistakes": result photos must be exactly
+        1024x1024, overlays/textures may be at most 2048x2048).
+        """
         page = QWidget()
         root = QVBoxLayout(page)
         root.setContentsMargins(4, 4, 4, 4)
@@ -353,6 +360,17 @@ class LoveLensWidget(QWidget):
         def _add_file_item(path: str) -> None:
             item = QListWidgetItem(os.path.basename(path))
             item.setData(Qt.ItemDataRole.UserRole, path)
+            if size_rule:
+                from modules.image_utils import check_image_size
+                kind, w, h = size_rule
+                msg = check_image_size(
+                    path,
+                    exact=(w, h) if kind == "exact" else None,
+                    max_size=(w, h) if kind == "max" else None,
+                )
+                if msg:
+                    item.setText(f"\u26a0 {os.path.basename(path)}")
+                    item.setToolTip(f"{os.path.basename(path)} {msg}.")
             files_list.addItem(item)
 
         def _on_slot(row: int) -> None:
@@ -455,17 +473,19 @@ class LoveLensWidget(QWidget):
                     )
                 )
 
-        self._slot_panels[data_key] = (slot_list, files_list, slots)
+        self._slot_panels[data_key] = (slot_list, files_list, slots, _add_file_item)
         return page
 
     def _build_overlays_tab(self) -> QWidget:
-        return self._build_slot_tab(OVERLAY_SLOTS, "overlays", ai_widget_type="love_lens_overlays")
+        return self._build_slot_tab(OVERLAY_SLOTS, "overlays", ai_widget_type="love_lens_overlays",
+                                     size_rule=("max", 2048, 2048))
 
     def _build_textures_tab(self) -> QWidget:
-        return self._build_slot_tab(TEXTURE_SLOTS, "textures")
+        return self._build_slot_tab(TEXTURE_SLOTS, "textures", size_rule=("max", 2048, 2048))
 
     def _build_photos_tab(self) -> QWidget:
-        return self._build_slot_tab(PHOTO_TYPES, "love_lens_photos", ai_widget_type="love_lens")
+        return self._build_slot_tab(PHOTO_TYPES, "love_lens_photos", ai_widget_type="love_lens",
+                                     size_rule=("exact", 1024, 1024))
 
     # ── Persistence ───────────────────────────────────────────────────────
 
@@ -506,14 +526,12 @@ class LoveLensWidget(QWidget):
         self._edit_eye_color.setText(ll.get("eyeColor", ""))
 
         # Reload file list for each slot panel's currently selected slot
-        for data_key, (slot_list, files_list, slots) in self._slot_panels.items():
+        for data_key, (slot_list, files_list, slots, add_file_item) in self._slot_panels.items():
             row = slot_list.currentRow()
             files_list.clear()
             if row >= 0:
                 key = slots[row][0]
                 for p in self._pm.data.get(data_key, {}).get(key, []):
-                    item = QListWidgetItem(os.path.basename(p))
-                    item.setData(Qt.ItemDataRole.UserRole, p)
-                    files_list.addItem(item)
+                    add_file_item(p)
 
 

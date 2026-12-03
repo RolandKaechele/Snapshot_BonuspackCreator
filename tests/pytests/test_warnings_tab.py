@@ -52,3 +52,12 @@ def test_collect_pack_warnings_includes_rare_cap_exceeded():
     assert any("Rare Photo Cap Exceeded" in label for label, _ in warnings)
     tip = next(tip for label, tip in warnings if "Rare Photo Cap Exceeded" in label)
     assert "p0" in tip and "p1" in tip
+
+
+def test_collect_pack_warnings_includes_wrong_image_size(qapp, tmp_path):  # noqa: ARG001
+    from PIL import Image  # type: ignore
+    src = tmp_path / "wrong.png"
+    Image.new("RGB", (800, 600)).save(src, format="PNG")
+    data = _pack(photos=[{"name": "p0", "source": str(src)}])
+    warnings = _collect_pack_warnings(data)
+    assert any("Wrong image size" in label for label, _ in warnings)

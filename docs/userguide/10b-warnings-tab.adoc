@@ -12,6 +12,7 @@ Advisory issues detected directly from the pack data, each shown with a yellow i
 * A declared `idrange=` too narrow to cover every photo in the pack.
 * Photo IDs already claimed by a different pack in the photo ID registry.
 * More photos marked `rare` than the game allows (Snapshot! and Naughty Nightmares Photos packs only) — the tooltip lists every affected photo name.
+* Photos, Love Lens result photos, overlays/textures, or City Events backgrounds whose pixel dimensions violate the game's size requirements (regular photos and Love Lens result photos must be exactly 1024 × 1024; Love Lens overlays/textures may be at most 2048 × 2048; City Events backgrounds may be at most 2024 × 1152) — the same ⚠ markers shown inline on the Photos/Love Lens/City Events tabs.
 
 These are the same checks included in the xref:10c-issue-report.adoc[Issue Report]; no dialog is shown on import anymore — check this tab instead.
 

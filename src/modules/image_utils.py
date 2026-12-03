@@ -46,8 +46,33 @@ def load_pixmap(path: str) -> QPixmap:
     return px
 
 
+def get_image_dimensions(path: str) -> tuple[int, int] | None:
+    """Return (width, height) for *path*, or None if it can't be decoded as an image."""
+    px = load_pixmap(path)
+    if px.isNull():
+        return None
+    return px.width(), px.height()
+
+
+def check_image_size(path: str, *, exact: tuple[int, int] | None = None,
+                      max_size: tuple[int, int] | None = None) -> str | None:
+    """Return a human-readable warning when *path*'s dimensions violate *exact*
+    (must match precisely) or *max_size* (either dimension may not exceed it),
+    else None. Silently returns None for undecodable files — that's a
+    separate, already-handled error case."""
+    dims = get_image_dimensions(path)
+    if dims is None:
+        return None
+    width, height = dims
+    if exact is not None and (width, height) != exact:
+        return f"must be exactly {exact[0]}\u00d7{exact[1]} (got {width}\u00d7{height})"
+    if max_size is not None and (width > max_size[0] or height > max_size[1]):
+        return f"must be at most {max_size[0]}\u00d7{max_size[1]} (got {width}\u00d7{height})"
+    return None
+
+
 def resolve_asset(name: str, folder: str) -> str:
-    """Resolve a bare asset name to a full path inside *folder*.
+    """Resolve a bare asset name to a full path inside <folder>.
 
     Searches <folder>/Data/ then <folder>/; returns *name* unchanged when
     no file is found so callers can still store the name for export.

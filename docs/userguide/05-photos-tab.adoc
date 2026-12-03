@@ -11,7 +11,9 @@ Images are identified by their content, not by their file extension.
 If a filename starts with `<position_value>_` (case-insensitive, e.g. `upskirt_00010.png`), the Position field is auto-preselected to match — otherwise the default position is kept.
 Click *Naming Conventions…* in the toolbar to see every prefix → label mapping for the current game.
 
-IMPORTANT: Regular photos and Love Lens result photos must be exactly 1024 × 1024 px.
+IMPORTANT: Regular photos and Love Lens result photos must be exactly 1024 × 1024 px. Photos of the wrong size show a ⚠ marker in the list (with the actual dimensions in the tooltip) and are also listed on the Warnings tab and in the issue report.
+
+Each list entry also shows the final in-pack export filename (e.g. `→ mypack3.dat`) next to the source filename, so you can tell ahead of time what an image will be renamed to on export.
 
 === Removing Images
 

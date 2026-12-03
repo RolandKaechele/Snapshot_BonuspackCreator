@@ -4,6 +4,7 @@
 
 This tab is a key/value editor for the `[Hypnosis Text]` dialogue section.
 Click *Add…* and enter a key (e.g. `hypno_start_mod.0`), then select it in the list to edit its text.
+Click *Browse Known Keys…* instead to pick from the full catalog of known dialogue keys without having to already know the exact key name — type into the filter box to narrow the list, and keys already added to this pack are marked accordingly.
 Leave an entry's text blank — or don't add the key at all — to use the game's built-in default text.
 
 === Speaker Field

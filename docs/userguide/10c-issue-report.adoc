@@ -22,6 +22,9 @@ You'll be prompted for a save location; the file defaults to `<pack id>_issue_re
 | Rare Photo Cap Exceeded
 | More photos are marked `rare` than the game allows (`ceil(photo count / 10)`) — excess ones are silently downgraded to `none` at runtime. Lists every photo currently marked `rare`. Only checked for Snapshot! and Naughty Nightmares Photos packs; same check shown as a warning on export and import.
 
+| Wrong/Oversized Image Dimensions
+| Regular photos and Love Lens result photos that aren't exactly 1024 × 1024, Love Lens overlays/textures larger than 2048 × 2048, or City Events backgrounds larger than 2024 × 1152 — the same ⚠ markers shown inline on the Photos/Love Lens/City Events tabs and on the xref:10b-warnings-tab.adoc[Warnings tab].
+
 | Broken References
 | Filenames referenced by the pack (photos, overlays, textures, events, dialog scene commands) that don't exist on disk — the same check as the *Broken References* list on the xref:10b-warnings-tab.adoc[Warnings tab].
 

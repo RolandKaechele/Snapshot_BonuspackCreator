@@ -147,3 +147,82 @@ def test_hair_color_swatch_updates_background_on_valid_hex(qtbot):
     assert swatch.text() == ""
     assert "background-color: #fafafa" in swatch.styleSheet()
 
+
+# ── Image dimension validation (overlays/textures max 2048, photos exact 1024) ──
+
+def _make_png(path, width, height):
+    from PIL import Image  # type: ignore
+    Image.new("RGB", (width, height)).save(path, format="PNG")
+
+
+def test_overlay_slot_marks_oversized_file_with_warning_icon(qtbot, tmp_path):
+    from modules.pack_manager import PackManager
+    from modules.love_lens import LoveLensWidget
+    src = tmp_path / "oversized.png"
+    _make_png(src, 3000, 3000)
+    pm = PackManager()
+    pm.new_pack()
+    pm.data["overlays"] = {"overlayStart": [str(src)]}
+    widget = LoveLensWidget(pm)
+    qtbot.addWidget(widget)
+    widget.refresh()
+
+    slot_list, files_list, slots, _ = widget._slot_panels["overlays"]
+    slot_list.setCurrentRow(0)  # "overlayStart" is slot 0
+    assert files_list.item(0).text().startswith("\u26a0")
+    assert "2048\u00d72048" in files_list.item(0).toolTip()
+
+
+def test_overlay_slot_no_warning_for_file_within_max(qtbot, tmp_path):
+    from modules.pack_manager import PackManager
+    from modules.love_lens import LoveLensWidget
+    src = tmp_path / "ok.png"
+    _make_png(src, 2048, 2048)
+    pm = PackManager()
+    pm.new_pack()
+    pm.data["overlays"] = {"overlayStart": [str(src)]}
+    widget = LoveLensWidget(pm)
+    qtbot.addWidget(widget)
+    widget.refresh()
+
+    slot_list, files_list, slots, _ = widget._slot_panels["overlays"]
+    slot_list.setCurrentRow(0)
+    assert not files_list.item(0).text().startswith("\u26a0")
+
+
+def test_photo_slot_marks_wrong_size_file_with_warning_icon(qtbot, tmp_path):
+    from modules.pack_manager import PackManager
+    from modules.love_lens import LoveLensWidget
+    src = tmp_path / "wrong.png"
+    _make_png(src, 512, 512)
+    pm = PackManager()
+    pm.new_pack()
+    pm.data["love_lens_photos"] = {"standing_topless": [str(src)]}
+    widget = LoveLensWidget(pm)
+    qtbot.addWidget(widget)
+    widget.refresh()
+
+    slot_list, files_list, slots, _ = widget._slot_panels["love_lens_photos"]
+    slot_list.setCurrentRow(0)  # "standing_topless" is slot 0
+    assert files_list.item(0).text().startswith("\u26a0")
+    assert "exactly 1024\u00d71024" in files_list.item(0).toolTip()
+
+
+def test_refresh_applies_size_warning_without_reselecting_slot(qtbot, tmp_path):
+    # Regression: refresh() used to rebuild files_list items directly instead
+    # of going through _add_file_item, silently dropping the ⚠ size markers.
+    from modules.pack_manager import PackManager
+    from modules.love_lens import LoveLensWidget
+    src = tmp_path / "oversized.png"
+    _make_png(src, 3000, 3000)
+    pm = PackManager()
+    pm.new_pack()
+    pm.data["overlays"] = {"overlayStart": [str(src)]}
+    widget = LoveLensWidget(pm)
+    qtbot.addWidget(widget)
+
+    slot_list, files_list, slots, _ = widget._slot_panels["overlays"]
+    slot_list.setCurrentRow(0)
+    widget.refresh()  # must re-apply markers even though currentRow didn't change
+    assert files_list.item(0).text().startswith("\u26a0")
+

@@ -2,6 +2,7 @@
 
 from modules.issue_report import (
     detect_id_range_too_small, detect_rare_photo_cap_exceeded, generate_issue_report_markdown,
+    detect_image_size_issues,
 )
 
 
@@ -117,4 +118,105 @@ def test_issue_report_no_issues_when_rare_within_limit():
     data = _pack_with_colors(["rare"] + ["white"] * 9)
     report = generate_issue_report_markdown(data)
     assert "Rare Photo Cap Exceeded" not in report
+
+
+# ── detect_image_size_issues ─────────────────────────────────────────────────
+
+def _make_png(path: str, width: int, height: int) -> None:
+    from PIL import Image  # type: ignore
+    Image.new("RGB", (width, height), (0, 0, 255)).save(path, format="PNG")
+
+
+def test_detect_image_size_issues_flags_wrong_photo_size(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "photo.png")
+    _make_png(path, 800, 600)
+    data = {
+        "pack_type": "photos",
+        "photos": [{"name": "mypack1", "source": path}],
+    }
+    issues = detect_image_size_issues(data)
+    assert len(issues) == 1
+    assert issues[0]["label"] == "Wrong image size: mypack1"
+    assert "must be exactly 1024\u00d71024" in issues[0]["message"]
+
+
+def test_detect_image_size_issues_ok_for_correct_photo_size(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "photo.png")
+    _make_png(path, 1024, 1024)
+    data = {"pack_type": "photos", "photos": [{"name": "mypack1", "source": path}]}
+    assert detect_image_size_issues(data) == []
+
+
+def test_detect_image_size_issues_ignored_for_non_photos_pack_type(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "photo.png")
+    _make_png(path, 800, 600)
+    data = {"pack_type": "love_lens", "photos": [{"name": "mypack1", "source": path}]}
+    assert detect_image_size_issues(data) == []
+
+
+def test_detect_image_size_issues_flags_wrong_love_lens_photo_size(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "result.png")
+    _make_png(path, 512, 512)
+    data = {"love_lens_photos": {"standing_topless": [path]}}
+    issues = detect_image_size_issues(data)
+    assert len(issues) == 1
+    assert "Love Lens photo (standing_topless)" in issues[0]["label"]
+    assert "must be exactly 1024\u00d71024" in issues[0]["message"]
+
+
+def test_detect_image_size_issues_flags_oversized_overlay(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "overlay.png")
+    _make_png(path, 3000, 3000)
+    data = {"overlays": {"overlayStart": [path]}}
+    issues = detect_image_size_issues(data)
+    assert len(issues) == 1
+    assert "Love Lens overlay (overlayStart)" in issues[0]["label"]
+    assert "must be at most 2048\u00d72048" in issues[0]["message"]
+
+
+def test_detect_image_size_issues_flags_oversized_texture(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "texture.png")
+    _make_png(path, 4000, 100)
+    data = {"textures": {"body": [path]}}
+    issues = detect_image_size_issues(data)
+    assert len(issues) == 1
+    assert "Love Lens texture (body)" in issues[0]["label"]
+
+
+def test_detect_image_size_issues_ok_for_texture_within_max(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "texture.png")
+    _make_png(path, 2048, 2048)
+    data = {"textures": {"body": [path]}}
+    assert detect_image_size_issues(data) == []
+
+
+def test_detect_image_size_issues_flags_oversized_event_background(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "bg.png")
+    _make_png(path, 3000, 2000)
+    data = {"events": [{"type": "background", "name": "bg1", "source": path}]}
+    issues = detect_image_size_issues(data)
+    assert len(issues) == 1
+    assert "event background (bg1)" in issues[0]["label"]
+    assert "must be at most 2024\u00d71152" in issues[0]["message"]
+
+
+def test_detect_image_size_issues_ignores_non_background_events(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "ov.png")
+    _make_png(path, 3000, 3000)
+    data = {"events": [{"type": "overlay", "name": "ov1", "source": path}]}
+    assert detect_image_size_issues(data) == []
+
+
+def test_detect_image_size_issues_empty_for_empty_pack(qapp):  # noqa: ARG001
+    assert detect_image_size_issues({}) == []
+
+
+def test_issue_report_includes_image_size_issues_section(qapp, tmp_path):  # noqa: ARG001
+    path = str(tmp_path / "photo.png")
+    _make_png(path, 800, 600)
+    data = _pack("100-199", 0)
+    data["photos"] = [{"name": "mypack1", "source": path}]
+    report = generate_issue_report_markdown(data)
+    assert "## Wrong/Oversized Image Dimensions" in report
+    assert "mypack1" in report
 
